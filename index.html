@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>网格经理快捷查询</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { -webkit-tap-highlight-color: transparent; }
+        .search-shadow { box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.1), 0 8px 10px -6px rgba(59, 130, 246, 0.1); }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen font-sans">
+
+    <div class="bg-blue-600 h-32 flex flex-col items-center justify-center text-white">
+        <h1 class="text-xl font-bold tracking-tight">网格经理查询系统</h1>
+        <p class="text-blue-200 text-[10px] mt-1 opacity-90">已同步最新 64 条网格数据</p>
+    </div>
+
+    <div class="max-w-md mx-auto -mt-8 px-4">
+        <div class="bg-white rounded-3xl shadow-xl p-6 border border-white">
+            
+            <div class="space-y-4">
+                <div class="relative">
+                    <input type="text" id="ipt" 
+                           placeholder="请输入群名关键词（如：王口）" 
+                           class="w-full border-2 border-gray-50 rounded-2xl px-5 py-4 focus:border-blue-500 outline-none text-lg bg-gray-50 transition-all">
+                </div>
+                
+                <button onclick="handleSearch()" 
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-2xl font-bold text-lg active:scale-95 transition-all shadow-lg">
+                    搜 索
+                </button>
+            </div>
+
+            <div id="resBox" class="hidden mt-8">
+                <div class="bg-blue-50 rounded-2xl p-6 border border-blue-100">
+                    <div class="space-y-5">
+                        <div class="border-b border-blue-200/50 pb-2">
+                            <p class="text-blue-400 text-[10px] font-bold">匹配到的群聊</p>
+                            <p id="resG" class="text-gray-800 font-bold mt-1 text-sm"></p>
+                        </div>
+                        
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="text-blue-400 text-[10px] font-bold">网格经理</p>
+                                <p id="resN" class="text-2xl font-black text-blue-700"></p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-blue-400 text-[10px] font-bold">联系电话</p>
+                                <p id="resP" class="text-xl font-bold text-gray-700"></p>
+                            </div>
+                        </div>
+
+                        <a id="resL" href="#" class="flex items-center justify-center gap-2 w-full bg-green-500 text-white py-4 rounded-2xl font-black text-lg shadow-md active:bg-green-600 transition-colors">
+                            📞 拨打经理电话
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div id="errBox" class="hidden mt-8 text-center py-10 bg-gray-50 rounded-2xl border-2 border-dashed border-gray-200">
+                <p class="text-gray-400 font-medium text-sm">未搜索到相关信息</p>
+                <p class="text-gray-300 text-[10px] mt-1 px-4">建议只输入村名或小区名关键字</p>
+            </div>
+
+        </div>
+        
+        <p class="text-center text-gray-300 text-[10px] mt-6">数据更新时间：2024年 · 农高区供电服务</p>
+    </div>
+
+    <script>
+        // 基于您上传的 CSV 文件提取的完整 64 条数据
+        const database = [
+            {"g":"花苑社区A东网格群","n":"靳松斋","p":"13165468444"},
+            {"g":"李屋村民信息交流群","n":"靳松斋","p":"13165468444"},
+            {"g":"北常村群","n":"靳松斋","p":"13165468444"},
+            {"g":"南常村网格化服务管理群","n":"靳松斋","p":"13165468444"},
+            {"g":"坡庄村精神文明实践站联络群","n":"靳松斋","p":"13165468444"},
+            {"g":"南郊花园C区1-7第四网格群","n":"孙小杰","p":"13954629644"},
+            {"g":"南郊花园C区8-12第四网格群","n":"孙小杰","p":"13954629644"},
+            {"g":"宋院村网格便民群","n":"孙小杰","p":"13954629644"},
+            {"g":"西马楼村网格群","n":"孙小杰","p":"13954629644"},
+            {"g":"东马楼村新时代文明实践联络群","n":"孙小杰","p":"13954629644"},
+            {"g":"芦清沟精神文明实践站服务群","n":"孙小杰","p":"13954629644"},
+            {"g":"马屋村网格群","n":"孙小杰","p":"13954629644"},
+            {"g":"花苑社区A西网格群","n":"单涛","p":"18866688279"},
+            {"g":"花苑社区D区网格群","n":"单涛","p":"18866688279"},
+            {"g":"后董村网格群","n":"单涛","p":"18866688279"},
+            {"g":"朱嘴村文明实践联络群","n":"单涛","p":"18866688279"},
+            {"g":"绿洲社区二队群","n":"单涛","p":"18866688279"},
+            {"g":"宋圈村工作群","n":"单涛","p":"18866688279"},
+            {"g":"辛桥村网格群","n":"单涛","p":"18866688279"},
+            {"g":"花苑社区B区 网格群","n":"李亚宁","p":"15066038446"},
+            {"g":"赵东村新时代文明实践站联络群","n":"李亚宁","p":"15066038446"},
+            {"g":"刘庄村","n":"李亚宁","p":"15066038446"},
+            {"g":"三柳树村交流群","n":"李亚宁","p":"15066038446"},
+            {"g":"赵西网络工作服务群","n":"李亚宁","p":"15066038446"},
+            {"g":"南河崖村新时代文明实践联络群","n":"李亚宁","p":"15066038446"},
+            {"g":"牛圈群","n":"王金学","p":"13963364698"},
+            {"g":"丁庄街道办事处三岔农社群","n":"王金学","p":"13963364698"},
+            {"g":"商庄群","n":"王金学","p":"13963364698"},
+            {"g":"丁庄村群","n":"王金学","p":"13963364698"},
+            {"g":"李沧村便民服务群","n":"王金学","p":"13963364698"},
+            {"g":"东官庄信息群","n":"张丰华","p":"15166268199"},
+            {"g":"东南坡健康管理交流群","n":"张丰华","p":"15166268199"},
+            {"g":"丁庄街道西官庄息益农群","n":"张丰华","p":"15166268199"},
+            {"g":"郭王村网格信息群","n":"张丰华","p":"15166268199"},
+            {"g":"李庄村欢乐大家庭","n":"张丰华","p":"15166268199"},
+            {"g":"丁庄金山台区群","n":"张丰华","p":"15166268199"},
+            {"g":"和谐刘沧群","n":"崔洪全","p":"13678614678"},
+            {"g":"丁屋村文化群","n":"崔洪全","p":"13678614678"},
+            {"g":"","n":"崔洪全","p":"13678614678"},
+            {"g":"万屋交流群","n":"崔洪全","p":"13678614678"},
+            {"g":"丁庄街道孙屋群","n":"崔洪全","p":"13678614678"},
+            {"g":"王署埠村1群","n":"崔洪全","p":"13678614678"},
+            {"g":"刘道村人民集体群","n":"成涛","p":"13793950699"},
+            {"g":"无","n":"成涛","p":"13793950699"},
+            {"g":"AAA都是李道人","n":"成涛","p":"13793950699"},
+            {"g":"福瀛二期、三期—业主群","n":"成国卫","p":"15963080208"},
+            {"g":"无","n":"成国卫","p":"15963080208"},
+            {"g":"常寨和谐群","n":"成国卫","p":"15963080208"},
+            {"g":"河南寨乡亲交流群","n":"成国卫","p":"15963080208"},
+            {"g":"缪道村网格员群","n":"成国卫","p":"15963080208"},
+            {"g":"鼎盛庄园业主群","n":"成国卫","p":"15963080208"},
+            {"g":"王道村网格一群","n":"王战勇","p":"13563365977"},
+            {"g":"心连心祝庄人","n":"王战勇","p":"13563365977"},
+            {"g":"万二庄信息群","n":"王战勇","p":"13563365977"},
+            {"g":"聚缘二期网格群","n":"常金海","p":"15954643626"},
+            {"g":"润泽佳苑户主群","n":"常金海","p":"15954643626"},
+            {"g":"丁庄镇商贸区群","n":"常金海","p":"15954643626"},
+            {"g":"锦泽花园1群","n":"常金海","p":"15954643626"},
+            {"g":"聚源一期群","n":"常金海","p":"15954643626"},
+            {"g":"怡馨花园群","n":"常金海","p":"15954643626"},
+            {"g":"昂坤物业","n":"常金海","p":"15954643626"},
+            {"g":"无","n":"张跟喜","p":"13789836001"},
+            {"g":"无","n":"张跟喜","p":"13789836001"},
+            {"g":"无","n":"张跟喜","p":"13789836001"},
+            {"g":"测试群","n":"陈涛","p":"15628624660"},
+            {"g":"测试群2","n":"陈涛","p":"15105726693"}
+        ];
+
+        function handleSearch() {
+            let input = document.getElementById('ipt').value.trim().toLowerCase();
+            const resBox = document.getElementById('resBox');
+            const errBox = document.getElementById('errBox');
+
+            if (!input) {
+                alert("请输入内容再搜索");
+                return;
+            }
+
+            // 增强模糊搜索逻辑：去掉输入前面的数字和点（处理如 "2.王口"）
+            input = input.replace(/^\d+[\.\s、\-]*/, '');
+
+            const match = database.find(item => item.g.toLowerCase().includes(input));
+
+            if (match) {
+                resBox.classList.remove('hidden');
+                errBox.classList.add('hidden');
+                document.getElementById('resG').innerText = match.g;
+                document.getElementById('resN').innerText = match.n;
+                document.getElementById('resP').innerText = match.p;
+                document.getElementById('resL').href = "tel:" + match.p;
+                // 搜索后收起手机键盘
+                document.activeElement.blur();
+            } else {
+                resBox.classList.add('hidden');
+                errBox.classList.remove('hidden');
+            }
+        }
+
+        // 绑定回车键触发搜索
+        document.getElementById('ipt').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleSearch();
+        });
+    </script>
+</body>
+</html>
